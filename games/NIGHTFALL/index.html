@@ -9,33 +9,33 @@
 </head>
 <body>
   <main id="game-container">
-    <canvas id="gameCanvas"></canvas>
+  <canvas id="gameCanvas"></canvas>
 
-    <div id="hud">
-      <div class="game-title">NIGHTFALL</div>
-      <div id="status">DIA 1 | PREPARAÇÃO</div>
-      <div id="clock">08:00</div>
-      <div id="lantern-status">LANTERNA: 100%</div>
-      <div id="inventory-status">SUCATA: 0 | COMIDA: 0</div>
-      <div id="interaction-prompt"></div>
+  <div id="hud">
+    <div class="game-title">NIGHTFALL</div>
+    <div id="status">DIA 1 | PREPARAÇÃO</div>
+    <div id="clock">08:00</div>
+    <div id="lantern-status">LANTERNA: 100%</div>
+    <div id="inventory-status">SUCATA: 0 | COMIDA: 0</div>
+  </div>
+
+  <div id="interaction-prompt"></div>
+
+  <div id="mobile-controls">
+    <div id="joystick">
+      <div id="joystick-knob"></div>
     </div>
 
-        <div id="mobile-controls">
-          <div id="joystick">
-            <div id="joystick-knob"></div>
-          </div>
-
-          <div id="mobile-actions">
-            <button id="mobile-run">RUN</button>
-            <button id="mobile-lantern">🔦</button>
-          </div>
-        </div>
-
-
-    <div id="controls">
-      WASD / SETAS: MOVIMENTAR | SHIFT: CORRER | F: LANTERNA
+    <div id="mobile-actions">
+      <button id="mobile-run">RUN</button>
+      <button id="mobile-lantern">🔦</button>
     </div>
-  </main>
+  </div>
+
+  <div id="controls">
+    WASD / SETAS: MOVIMENTAR | SHIFT: CORRER | F: LANTERNA
+  </div>
+</main>
 
   <script type="module" src="js/main.js"></script>
 </body>

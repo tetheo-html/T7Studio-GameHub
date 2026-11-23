@@ -176,15 +176,21 @@ canvas {
 
 #interaction-prompt {
   position: absolute;
-  bottom: -100px;
-  top: 50px;
-  left: 100%;
-  right: 0%;
+  bottom: 65px;
+  left: 50%;
   transform: translateX(-50%);
-  color: #d9ead8;
-  font-size: 11px;
+
+  color: #e0dfbd;
+  font-size: 12px;
   font-weight: bold;
-  text-shadow: 2px 2px #000;
+  text-shadow: 2px 2px black;
   white-space: nowrap;
+
+  opacity: 0;
+  transition: opacity 0.2s ease;
   pointer-events: none;
+}
+
+#interaction-prompt.visible {
+  opacity: 1;
 }

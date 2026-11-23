@@ -64,8 +64,8 @@ setupInput() {
     }
 
     if (key === "e" && !event.repeat) {
-      this.interactNearby();
-    }
+  this.interactNearby();
+}
 
     this.keys[key] = true;
   });
@@ -169,10 +169,24 @@ runButton.addEventListener("pointercancel", stopRunning);
 runButton.addEventListener("lostpointercapture", stopRunning);
 }
 
+showMessage(message) {
+  this.interactionElement.textContent = message;
+  this.interactionElement.classList.add("visible");
+
+  clearTimeout(this.messageTimeout);
+
+  this.messageTimeout = setTimeout(() => {
+    this.interactionElement.classList.remove("visible");
+  }, 4000);
+}
+
 interactNearby() {
   const object = this.worldObjects.getNearest(this.player);
 
-  if (!object) return;
+  if (!object) {
+    this.showMessage("NENHUM OBJETO POR PERTO");
+    return;
+  }
 
   const result = this.worldObjects.loot(
     object,
@@ -180,10 +194,12 @@ interactNearby() {
     this.dayNight
   );
 
-  if (result) {
-    this.interactionElement.textContent = result;
+  console.log("Resultado da coleta:", result);
 
-    console.log("Objeto saqueado:", object.name, result);
+  if (result) {
+    this.showMessage(result);
+  } else {
+    this.showMessage("NÃO FOI POSSÍVEL COLETAR");
   }
 }
 
