@@ -133,6 +133,23 @@ setupInput() {
     event.preventDefault();
     this.dayNight.toggleLantern();
   });
+
+  // Botão mobile de corrida.
+const runButton = document.getElementById("mobile-run");
+
+runButton.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  runButton.setPointerCapture(event.pointerId);
+  this.keys["shift"] = true;
+});
+
+const stopRunning = () => {
+  this.keys["shift"] = false;
+};
+
+runButton.addEventListener("pointerup", stopRunning);
+runButton.addEventListener("pointercancel", stopRunning);
+runButton.addEventListener("lostpointercapture", stopRunning);
 }
 
 

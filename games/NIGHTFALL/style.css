@@ -131,3 +131,37 @@ canvas {
     display: none;
   }
 }
+
+#mobile-actions {
+  position: absolute;
+  right: 25px;
+  bottom: 25px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+#mobile-run {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid #b9bd9a;
+  background: rgba(70, 75, 55, 0.85);
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#mobile-run:active {
+  background: #87916b;
+}
+
+@media (pointer: coarse) {
+  #mobile-actions {
+    display: flex;
+  }
+}
