@@ -73,3 +73,61 @@ canvas {
   white-space: nowrap;
   pointer-events: none;
 }
+
+
+#mobile-controls {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  #mobile-controls {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  #joystick {
+    position: absolute;
+    bottom: 22px;
+    left: 22px;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: rgba(180, 190, 170, 0.2);
+    border: 2px solid rgba(220, 230, 210, 0.4);
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  #joystick-knob {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    left: 31px;
+    top: 31px;
+    border-radius: 50%;
+    background: rgba(210, 220, 190, 0.8);
+    border: 2px solid #e1e6ce;
+    pointer-events: none;
+  }
+
+  #mobile-lantern {
+    position: absolute;
+    bottom: 35px;
+    right: 25px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid #b9bd9a;
+    background: rgba(30, 40, 30, 0.85);
+    color: white;
+    font-size: 24px;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  #controls {
+    display: none;
+  }
+}

@@ -34,33 +34,107 @@ export class Game {
     this.setupInput();
   }
 
-  setupInput() {
-    window.addEventListener("keydown", event => {
-      const key = event.key.toLowerCase();
+  
+setupInput() {
+  window.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
 
-      if (
-        ["arrowup", "arrowdown", "arrowleft", "arrowright", " "]
-          .includes(key)
-      ) {
-        event.preventDefault();
-      }
+    if (
+      ["arrowup", "arrowdown", "arrowleft", "arrowright", " "]
+        .includes(key)
+    ) {
+      event.preventDefault();
+    }
 
-      // Evita repetir o comando enquanto F estiver pressionado.
-      if (key === "f" && !event.repeat) {
-        this.dayNight.toggleLantern();
-      }
+    if (key === "f" && !event.repeat) {
+      this.dayNight.toggleLantern();
+    }
 
-      this.keys[key] = true;
-    });
+    this.keys[key] = true;
+  });
 
-    window.addEventListener("keyup", event => {
-      this.keys[event.key.toLowerCase()] = false;
-    });
+  window.addEventListener("keyup", event => {
+    this.keys[event.key.toLowerCase()] = false;
+  });
 
-    window.addEventListener("blur", () => {
-      this.keys = {};
-    });
-  }
+  window.addEventListener("blur", () => {
+    this.keys = {};
+  });
+
+  // Analógico virtual.
+  const joystick = document.getElementById("joystick");
+  const knob = document.getElementById("joystick-knob");
+
+  let activePointer = null;
+
+  const updateJoystick = event => {
+    const rect = joystick.getBoundingClientRect();
+
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    let dx = event.clientX - centerX;
+    let dy = event.clientY - centerY;
+
+    const maxDistance = 32;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance > maxDistance) {
+      dx = (dx / distance) * maxDistance;
+      dy = (dy / distance) * maxDistance;
+    }
+
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+    this.keys["w"] = dy < -8;
+    this.keys["s"] = dy > 8;
+    this.keys["a"] = dx < -8;
+    this.keys["d"] = dx > 8;
+  };
+
+  const releaseJoystick = () => {
+    activePointer = null;
+
+    this.keys["w"] = false;
+    this.keys["s"] = false;
+    this.keys["a"] = false;
+    this.keys["d"] = false;
+
+    knob.style.transform = "translate(0px, 0px)";
+  };
+
+  joystick.addEventListener("pointerdown", event => {
+    if (activePointer !== null) return;
+
+    activePointer = event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+
+    updateJoystick(event);
+  });
+
+  joystick.addEventListener("pointermove", event => {
+    if (event.pointerId !== activePointer) return;
+
+    updateJoystick(event);
+  });
+
+  joystick.addEventListener("pointerup", event => {
+    if (event.pointerId === activePointer) {
+      releaseJoystick();
+    }
+  });
+
+  joystick.addEventListener("pointercancel", releaseJoystick);
+
+  // Botão mobile da lanterna.
+  const lanternButton = document.getElementById("mobile-lantern");
+
+  lanternButton.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    this.dayNight.toggleLantern();
+  });
+}
+
 
   start() {
     if (this.running) return;
