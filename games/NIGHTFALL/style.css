@@ -165,3 +165,26 @@ canvas {
     display: flex;
   }
 }
+
+
+#inventory-status {
+  margin-top: 5px;
+  font-size: 10px;
+  color: #c3b994;
+  text-shadow: 2px 2px #000;
+}
+
+#interaction-prompt {
+  position: absolute;
+  bottom: -100px;
+  top: 50px;
+  left: 100%;
+  right: 0%;
+  transform: translateX(-50%);
+  color: #d9ead8;
+  font-size: 11px;
+  font-weight: bold;
+  text-shadow: 2px 2px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}

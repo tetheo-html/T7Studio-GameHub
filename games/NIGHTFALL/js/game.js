@@ -4,6 +4,7 @@ import { GameMap } from "./map.js";
 import { Player } from "./player.js";
 import { Camera } from "./camera.js";
 import { DayNight } from "./daynight.js";
+import { WorldObjects } from "./objects.js";
 
 export class Game {
   constructor(canvas) {
@@ -22,6 +23,18 @@ export class Game {
 
     this.camera = new Camera();
     this.dayNight = new DayNight();
+    this.worldObjects = new WorldObjects();
+
+this.inventory = {
+  scrap: 0,
+  food: 0
+};
+
+this.inventoryElement =
+  document.getElementById("inventory-status");
+
+this.interactionElement =
+  document.getElementById("interaction-prompt");
 
     this.keys = {};
     this.lastTime = 0;
@@ -48,6 +61,10 @@ setupInput() {
 
     if (key === "f" && !event.repeat) {
       this.dayNight.toggleLantern();
+    }
+
+    if (key === "e" && !event.repeat) {
+      this.interactNearby();
     }
 
     this.keys[key] = true;
@@ -152,6 +169,23 @@ runButton.addEventListener("pointercancel", stopRunning);
 runButton.addEventListener("lostpointercapture", stopRunning);
 }
 
+interactNearby() {
+  const object = this.worldObjects.getNearest(this.player);
+
+  if (!object) return;
+
+  const result = this.worldObjects.loot(
+    object,
+    this.inventory,
+    this.dayNight
+  );
+
+  if (result) {
+    this.interactionElement.textContent = result;
+
+    console.log("Objeto saqueado:", object.name, result);
+  }
+}
 
   start() {
     if (this.running) return;
@@ -186,24 +220,34 @@ runButton.addEventListener("lostpointercapture", stopRunning);
   }
 
   updateHUD() {
-    this.statusElement.textContent =
-      `DIA ${this.dayNight.dayNumber} | ${this.dayNight.getPhaseName()}`;
+  this.statusElement.textContent =
+    `DIA ${this.dayNight.dayNumber} | ${this.dayNight.getPhaseName()}`;
 
-    this.clockElement.textContent =
-      this.dayNight.getClock();
+  this.clockElement.textContent =
+    this.dayNight.getClock();
 
-    this.lanternElement.textContent =
-      `LANTERNA: ${Math.ceil(this.dayNight.battery)}%`;
-  }
+  this.lanternElement.textContent =
+    `LANTERNA: ${Math.ceil(this.dayNight.battery)}%`;
+
+  this.inventoryElement.textContent =
+    `SUCATA: ${this.inventory.scrap} | COMIDA: ${this.inventory.food}`;
+
+  const nearbyObject = this.worldObjects.getNearest(this.player);
+
+  this.interactionElement.textContent = nearbyObject
+    ? `E - INVESTIGAR ${nearbyObject.name.toUpperCase()}`
+    : "";
+}
 
   render() {
-    const ctx = this.ctx;
+  const ctx = this.ctx;
 
-    ctx.clearRect(0, 0, CONFIG.width, CONFIG.height);
+  ctx.clearRect(0, 0, CONFIG.width, CONFIG.height);
 
-    this.map.draw(ctx, this.camera);
-    this.player.draw(ctx, this.camera);
+  this.map.draw(ctx, this.camera);
+  this.worldObjects.draw(ctx, this.camera);
+  this.player.draw(ctx, this.camera);
 
-    this.dayNight.draw(ctx, this.player, this.camera);
-  }
+  this.dayNight.draw(ctx, this.player, this.camera);
+}
 }
