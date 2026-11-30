@@ -8,4 +8,5 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 
+loadLevel(LEVEL);
 requestAnimationFrame(loop);

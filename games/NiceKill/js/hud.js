@@ -3,7 +3,8 @@ const WN=['REVÓLVER','SHOTGUN','RAILGUN'];
 function drawWeapon(){
   const bx=W*0.64+Math.sin(P.bob*0.5)*4,by=H-8+Math.abs(Math.cos(P.bob*0.5))*3;
   const rec=P.cd>0?Math.min(1,P.cd*(P.wep==1?3:P.wep==2?1.2:0.8))*10:0;
-  ctx.save();ctx.translate(bx,by+rec+(P.slide>0?10:0));
+  const air=P.z>0?Math.min(8,-P.vz*2):0;
+  ctx.save();ctx.translate(bx,by+rec+(P.slide>0?10:0)+air);
   if(P.wep==1){
     ctx.fillStyle='#4a3020';ctx.fillRect(-6,-22,16,28);
     ctx.fillStyle='#bbb';ctx.fillRect(-10,-52,16,34);
@@ -38,15 +39,19 @@ function drawWeapon(){
 function drawHUD(){
   if(state=='play'||state=='dead')drawWeapon();
   drawOverlays();
-  drawStats();
-  drawRank();
-  drawMinimap();
+  if(state=='play'||state=='dead'){
+    drawStats();
+    drawRank();
+    drawMinimap();
+  }
   drawScreens();
 }
 
 function drawOverlays(){
   if(P.hurt>0){ctx.fillStyle=`rgba(255,0,0,${P.hurt})`;ctx.fillRect(0,0,W,H);}
   if(P.hp<30&&state=='play'){ctx.fillStyle=`rgba(120,0,0,${0.15+0.1*Math.sin(time*8)})`;ctx.fillRect(0,0,W,H);}
+  if(P.dashT>0){ctx.fillStyle='rgba(120,200,255,0.12)';ctx.fillRect(0,0,W,H);}
+  if(P.slamming){ctx.fillStyle='rgba(255,120,60,0.1)';ctx.fillRect(0,0,W,H);}
   ctx.fillStyle='#fff';ctx.fillRect(W/2-1,H/2-1,2,2);
   ctx.fillStyle='rgba(255,255,255,.6)';
   ctx.fillRect(W/2-6,H/2,3,1);ctx.fillRect(W/2+4,H/2,3,1);
@@ -64,15 +69,35 @@ function drawStats(){
     const f=Math.max(0,Math.min(1,P.stam-i));
     ctx.fillStyle=f>=1?'#2cf':'#168';ctx.fillRect(9+i*36,H-31,32*f,4);
   }
-  // arma, parry, slide
+  // pulos na parede restantes
+  for(let i=0;i<3;i++){ctx.fillStyle=i<3-P.wallJumps?'#fd3':'#430';ctx.fillRect(8+i*6,H-52,4,4);}
   ctx.fillStyle='#fff';ctx.fillText('ARMA: '+WN[P.wep-1]+'  [1/2/3]',8,H-44);
   ctx.fillStyle=P.parryCd>0?'#555':'#fa4';ctx.fillText('PARRY [F]',140,H-32);
-  ctx.fillStyle=P.slide>0?'#6cf':'#888';ctx.fillText('SLIDE [C]',140,H-20);
-  // score / wave
+  ctx.fillStyle=P.slide>0||P.slamming?'#6cf':'#888';ctx.fillText(P.z>0.05?'SLAM [C]':'SLIDE [C]',140,H-20);
+
+  // topo esquerdo
   ctx.fillStyle='#fff';ctx.fillText('SCORE '+score,8,6);
-  ctx.fillStyle='#f55';ctx.fillText('WAVE '+wave+'  KILLS '+kills,8,18);
+  ctx.fillStyle='#f55';ctx.fillText('TEMPO '+fmtTime(levelTime)+'  KILLS '+kills+'/'+totalEnemies(),8,18);
   ctx.fillStyle='#fd3';ctx.fillText('MOEDAS: '+(3-coins.length),8,30);
+  // chaves
+  drawKey(8,44,'#f33',keysHeld.red);
+  drawKey(22,44,'#39f',keysHeld.blue);
+  // sala atual
+  const r=currentRoom();
+  if(r){
+    ctx.fillStyle='#aaa';ctx.fillText(r.name,40,44);
+    if(r.state=='active'){
+      const n=enemies.filter(e=>e.room===r).length;
+      ctx.fillStyle='#f44';ctx.fillText('ONDA '+r.wave+'/'+r.waves.length+'  INIMIGOS '+n,40,56);
+    }
+  }
   drawBossBar();
+}
+
+function drawKey(x,y,c,has){
+  ctx.fillStyle=has?c:'#222';
+  ctx.fillRect(x,y+2,6,6);ctx.fillRect(x+2,y,2,10);
+  ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(x-1.5,y-1.5,9,13);
 }
 
 function drawBossBar(){
@@ -82,7 +107,7 @@ function drawBossBar(){
   ctx.fillStyle='#200';ctx.fillRect(x-2,y-2,w+4,10);
   ctx.fillStyle='#c00';ctx.fillRect(x,y,w*b.hp/b.max,6);
   ctx.textAlign='center';ctx.font='bold 9px monospace';ctx.fillStyle='#fff';
-  ctx.fillText('BOSS',W/2,y+10);
+  ctx.fillText('O GUARDIÃO DO TRONO',W/2,y+10);
   ctx.textAlign='left';ctx.font='bold 10px monospace';
 }
 
@@ -99,42 +124,95 @@ function drawRank(){
 }
 
 function drawMinimap(){
-  const ms=3,mx0=W-N*ms-6,my0=H-N*ms-6;
-  ctx.globalAlpha=0.6;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(map[y][x]){ctx.fillStyle=map[y][x]==2?'#822':'#555';ctx.fillRect(mx0+x*ms,my0+y*ms,ms,ms);}
+  const ms=1.6,mx0=W-MW*ms-6,my0=H-MH*ms-6;
+  ctx.globalAlpha=0.65;
+  ctx.fillStyle='#000';ctx.fillRect(mx0-2,my0-2,MW*ms+4,MH*ms+4);
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+    const t=map[y][x];
+    if(!t)continue;
+    ctx.fillStyle=t==2?'#822':t==3?'#999':t==4?'#f33':t==5?'#39f':'#444';
+    ctx.fillRect(mx0+x*ms,my0+y*ms,ms,ms);
+  }
+  for(const p of pickups){ctx.fillStyle=p.kind=='red'?'#f33':p.kind=='blue'?'#39f':'#3f5';ctx.fillRect(mx0+p.x*ms-2,my0+p.y*ms-2,4,4);}
+  if(exitPos){ctx.fillStyle='#fff';ctx.fillRect(mx0+exitPos.x*ms-2,my0+exitPos.y*ms-2,4,4);}
   for(const e of enemies){
     const s=e.type=='boss'?4:2;
     ctx.fillStyle=e.type=='boss'?'#fc0':e.type=='drone'?'#f0f':'#f33';
     ctx.fillRect(mx0+e.x*ms-s/2,my0+e.y*ms-s/2,s,s);
   }
-  ctx.fillStyle='#3f3';ctx.fillRect(mx0+P.x*ms-1,my0+P.y*ms-1,3,3);
+  ctx.fillStyle='#3f3';ctx.fillRect(mx0+P.x*ms-1.5,my0+P.y*ms-1.5,3,3);
+  ctx.strokeStyle='#3f3';ctx.beginPath();ctx.moveTo(mx0+P.x*ms,my0+P.y*ms);
+  ctx.lineTo(mx0+(P.x+Math.cos(P.a)*3)*ms,my0+(P.y+Math.sin(P.a)*3)*ms);ctx.stroke();
   ctx.globalAlpha=1;
 }
 
 function drawScreens(){
+  ctx.textBaseline='top';
   if(state=='menu'){
-    ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(0,0,0,.85)';ctx.fillRect(0,0,W,H);
     ctx.textAlign='center';
-    ctx.font='bold 44px monospace';ctx.fillStyle='#e11';ctx.fillText('ULTRAKILL-ISH',W/2,40);
-    ctx.font='bold 11px monospace';ctx.fillStyle='#fff';
-    ['WASD mover | MOUSE mirar | ESQ atirar','DIR/Q moeda | SHIFT dash | C slide | F parry','1/2/3 armas | ESPAÇO pular','','Parry reflete projéteis. Railgun atravessa tudo.','Acerte a moeda com o tiro para ricochete.','Boss a cada 5 waves.','','CLIQUE PARA COMEÇAR'].forEach((t,i)=>ctx.fillText(t,W/2,100+i*14));
-    ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore,W/2,H-18);
+    ctx.font='bold 40px monospace';ctx.fillStyle='#e11';ctx.fillText('ULTRAKILL-ISH',W/2,22);
+    ctx.font='bold 11px monospace';ctx.fillStyle='#f66';ctx.fillText(LEVEL.name,W/2,66);
+    ctx.font='bold 10px monospace';ctx.fillStyle='#fff';
+    ['WASD mover | MOUSE mirar | ESQ atirar | DIR/Q moeda',
+     'ESPAÇO pular (encostado na parede = WALL JUMP, até 3x)',
+     'SHIFT dash (invencível) | SHIFT+ESPAÇO = DASH JUMP',
+     'C no chão = SLIDE | C no ar = SLAM | ESPAÇO após slam = SLAM JUMP',
+     'F parry | 1/2/3 armas','',
+     'Sangue cura: fique perto dos inimigos e pise nas poças.',
+     'Limpe as salas, pegue as chaves e chegue à saída.',
+     'Rank P: tempo, kills e style no máximo.'].forEach((t,i)=>ctx.fillText(t,W/2,88+i*13));
+    ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore+'   MELHOR RANK: '+bestLevelRank,W/2,218);
+    ctx.font='bold 12px monospace';ctx.fillStyle=Math.sin(time*5)>0?'#fff':'#f55';
+    ctx.fillText('CLIQUE PARA COMEÇAR',W/2,240);
     ctx.textAlign='left';
   }
   if(state=='dead'){
     ctx.fillStyle='rgba(60,0,0,.75)';ctx.fillRect(0,0,W,H);
     ctx.textAlign='center';
-    ctx.font='bold 40px monospace';ctx.fillStyle='#e11';ctx.fillText('VOCÊ MORREU',W/2,70);
+    ctx.font='bold 40px monospace';ctx.fillStyle='#e11';ctx.fillText('VOCÊ MORREU',W/2,60);
     ctx.font='bold 12px monospace';ctx.fillStyle='#fff';
-    ctx.fillText('SCORE '+score+'   WAVE '+wave+'   KILLS '+kills,W/2,130);
-    ctx.fillStyle=RCOL[bestRank];ctx.fillText('MELHOR RANK: '+RNAMES[bestRank],W/2,148);
-    ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore,W/2,166);
-    ctx.fillStyle='#fff';ctx.fillText('Aperte R e clique para reiniciar',W/2,190);
+    ctx.fillText('SCORE '+score+'   TEMPO '+fmtTime(levelTime)+'   KILLS '+kills,W/2,125);
+    ctx.fillStyle=RCOL[bestRank];ctx.fillText('MELHOR STYLE: '+RNAMES[bestRank],W/2,145);
+    ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore,W/2,165);
+    ctx.fillStyle='#fff';ctx.fillText('Aperte R para recomeçar a fase',W/2,195);
     ctx.textAlign='left';
   }
+  if(state=='win'&&result)drawResults();
   if(state=='play'&&document.pointerLockElement!==cv){
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);
     ctx.textAlign='center';ctx.font='bold 14px monospace';ctx.fillStyle='#fff';
     ctx.fillText('PAUSADO - CLIQUE PARA CONTINUAR',W/2,H/2);ctx.textAlign='left';
   }
+}
+
+function drawResults(){
+  const R=result;
+  ctx.fillStyle='rgba(0,0,0,.88)';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';
+  ctx.font='bold 26px monospace';ctx.fillStyle='#e11';ctx.fillText('FASE CONCLUÍDA',W/2,16);
+  ctx.font='bold 10px monospace';ctx.fillStyle='#f66';ctx.fillText(LEVEL.name,W/2,46);
+  const rows=[
+    ['TEMPO',fmtTime(R.time)+'  (S: '+fmtTime(LEVEL.parTime)+')',R.gt],
+    ['KILLS',R.kills+' / '+R.tot,R.gk],
+    ['STYLE',R.score+'  (S: '+LEVEL.styleTarget+')',R.gs]
+  ];
+  ctx.font='bold 12px monospace';
+  rows.forEach((r,i)=>{
+    const y=72+i*24,L=LRANKS[r[2]];
+    ctx.textAlign='left';ctx.fillStyle='#aaa';ctx.fillText(r[0],70,y);
+    ctx.fillStyle='#fff';ctx.fillText(r[1],140,y);
+    ctx.fillStyle='#111';ctx.fillRect(W-110,y-4,22,20);
+    ctx.textAlign='center';ctx.fillStyle=LRCOL[L];ctx.fillText(L,W-99,y);
+  });
+  ctx.textAlign='center';
+  ctx.font='bold 11px monospace';ctx.fillStyle='#aaa';ctx.fillText('RANK FINAL',W/2,150);
+  const pulse=R.final=='P'?1+0.08*Math.sin(time*6):1;
+  ctx.save();ctx.translate(W/2,190);ctx.scale(pulse,pulse);
+  ctx.font='bold 56px monospace';ctx.fillStyle=LRCOL[R.final];ctx.textBaseline='middle';
+  ctx.fillText(R.final,0,0);ctx.restore();ctx.textBaseline='top';
+  ctx.font='bold 10px monospace';ctx.fillStyle='#fff';
+  ctx.fillText(R.final=='P'?'PERFEITO. VOCÊ É O SANGUE.':'Aperte R para tentar de novo',W/2,232);
+  ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore+'   MELHOR RANK: '+bestLevelRank,W/2,248);
+  ctx.textAlign='left';
 }
