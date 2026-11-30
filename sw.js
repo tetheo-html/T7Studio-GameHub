@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "t7studio-hub-v1";
+const CACHE_NAME = "t7studio-hub-v2";
 
 const FILES_TO_CACHE = [
   "./",
@@ -16,7 +16,14 @@ self.addEventListener("install", (event) => {
     })
   );
 
-  self.skipWaiting();
+  // Não ativa automaticamente.
+  // O botão Atualizar Agora fará isso.
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -37,19 +44,17 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
+    (async () => {
+      try {
+        const response = await fetch(event.request);
 
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, copy);
-          });
+        if (response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(event.request, response.clone());
         }
 
         return response;
-      })
-      .catch(async () => {
+      } catch (error) {
         const cached = await caches.match(event.request);
 
         if (cached) return cached;
@@ -57,6 +62,11 @@ self.addEventListener("fetch", (event) => {
         if (event.request.mode === "navigate") {
           return caches.match("./index.html");
         }
-      })
+
+        return new Response("Conteúdo indisponível offline.", {
+          status: 503
+        });
+      }
+    })()
   );
 });

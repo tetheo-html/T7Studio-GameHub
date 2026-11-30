@@ -465,3 +465,36 @@ footer small {
   font-weight: bold;
   letter-spacing: 3px;
 }
+
+
+/* Atualização do T7Studio */
+
+#update-container {
+  background: #18181e;
+  border: 1px solid #f0bd42;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 25px auto;
+  max-width: 500px;
+}
+
+#update-container p {
+  color: #fff;
+  margin-bottom: 15px;
+}
+
+#update-button {
+  background: #f0bd42;
+  color: #101014;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+#update-button:hover {
+  background: #e8b94d;
+  transform: scale(1.04);
+}

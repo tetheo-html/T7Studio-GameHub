@@ -109,14 +109,50 @@
     <small>© 2026 T7Studio. Todos os direitos reservados.</small>
   </footer>
 
-  <script>
+  
+<div id="update-container" style="display: none; text-align: center; padding: 15px;">
+  <p>🚀 Uma nova versão do T7Studio está disponível!</p>
+  <button id="update-button">ATUALIZAR AGORA</button>
+</div>
+
+<script>
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("../sw.js")
-      .then(() => console.log("T7Studio PWA registrado!"))
+    let newWorker;
+
+    navigator.serviceWorker.register("./sw.js")
+      .then((registration) => {
+
+        // Verifica se existe uma atualização
+        registration.update();
+
+        registration.addEventListener("updatefound", () => {
+          newWorker = registration.installing;
+
+          newWorker.addEventListener("statechange", () => {
+            if (
+              newWorker.state === "installed" &&
+              navigator.serviceWorker.controller
+            ) {
+              document.getElementById("update-container").style.display = "block";
+            }
+          });
+        });
+
+        // Botão de atualização
+        document.getElementById("update-button").addEventListener("click", () => {
+          if (newWorker) {
+            newWorker.postMessage("SKIP_WAITING");
+          }
+        });
+
+      })
       .catch(error => console.error("Erro:", error));
+
+    // Recarrega quando a nova versão assumir o controle
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      window.location.reload();
+    });
   }
 </script>
-
-  <script type="module" src="./js/main.js"></script>
 </body>
 </html>
