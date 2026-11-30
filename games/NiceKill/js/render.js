@@ -4,7 +4,7 @@ const PL=W/(2*H);
 function render(){
   const sh=shake>0?shake*6:0,ox=rand(-sh,sh),oy=rand(-sh,sh);
   ctx.save();ctx.translate(ox,oy);
-  const eye=0.5+P.z*0.6,bobY=Math.sin(P.bob)*1.2*(P.z>0?0:1);
+  const eye=0.5+P.z*0.6-(P.slide>0?0.18:0),bobY=Math.sin(P.bob)*1.2*(P.z>0?0:1);
   const hor=H/2+bobY;
   drawBackground(hor,eye);
   drawWalls(hor,eye);
@@ -45,7 +45,7 @@ function drawSprites(hor,eye){
   const dx=Math.cos(P.a),dy=Math.sin(P.a),px=-dy*PL,py=dx*PL;
   const list=[];
   for(const e of enemies)list.push({x:e.x,y:e.y,k:'e',o:e});
-  for(const p of projs)list.push({x:p.x,y:p.y,k:'p'});
+  for(const p of projs)list.push({x:p.x,y:p.y,k:'p',o:p});
   for(const p of parts)list.push({x:p.x,y:p.y,k:'q',o:p});
   for(const c of coins)list.push({x:c.x,y:c.y,k:'c',o:c});
   for(const s of list)s.d=(s.x-P.x)**2+(s.y-P.y)**2;
@@ -57,7 +57,7 @@ function drawSprites(hor,eye){
     if(ty<0.15)continue;
     const sxc=(W/2)*(1+tx/ty);
     let zb=0,size=0.5,wr=0.6;
-    if(s.k=='e'){size=s.o.s;wr=s.o.r*2;}
+    if(s.k=='e'){size=s.o.s;wr=s.o.r*2;zb=s.o.fly?s.o.fly+Math.sin(time*3+s.o.x)*0.05:0;}
     else if(s.k=='p'){zb=0.35;size=0.18;wr=0.18;}
     else if(s.k=='q'){zb=s.o.z;size=0.04;wr=0.04;}
     else{zb=0.45+Math.sin(time*8)*0.03;size=0.12;wr=0.12;}
@@ -67,7 +67,7 @@ function drawSprites(hor,eye){
       if(x<0||x>=W||ty>=zbuf[x])continue;
       const u=(x-x0)/Math.max(1,x1-x0);
       if(s.k=='e')drawEnemyColumn(s.o,x,u,yt,yb,sh,ty);
-      else if(s.k=='p'){ctx.fillStyle=Math.abs(u-0.5)<0.3?'#ff8a1f':'#f30';ctx.fillRect(x,yt,1,Math.max(1,sh));}
+      else if(s.k=='p'){ctx.fillStyle=s.o.rf?'#4ff':(Math.abs(u-0.5)<0.3?'#ff8a1f':'#f30');ctx.fillRect(x,yt,1,Math.max(1,sh));}
       else if(s.k=='q'){ctx.fillStyle=s.o.col;ctx.fillRect(x,yt,Math.max(1,sw),Math.max(1,sh));}
       else{ctx.fillStyle=Math.abs(u-0.5)<0.35?'#fd3':'#a80';ctx.fillRect(x,yt,1,Math.max(1,sh));}
     }
@@ -76,16 +76,19 @@ function drawSprites(hor,eye){
 
 function drawEnemyColumn(e,x,u,yt,yb,sh,ty){
   const flash=e.hit>0;
-  const head=u>0.25&&u<0.75;
+  const head=e.fly||(u>0.25&&u<0.75);
   const t0=head?yt:yt+sh*0.3;
   const shade=Math.min(1,1.6/(1+ty*0.3));
   ctx.fillStyle=flash?'#fff':e.col;
   ctx.fillRect(x,t0,1,yb-t0);
   if(!flash){
     ctx.fillStyle=`rgba(0,0,0,${1-shade})`;ctx.fillRect(x,t0,1,yb-t0);
-    if(head&&((u>0.32&&u<0.45)||(u>0.55&&u<0.68))){ctx.fillStyle=e.eye;ctx.fillRect(x,yt+sh*0.1,1,Math.max(1,sh*0.07));}
-    if(e.type=='brute'&&u>0.1&&u<0.9){ctx.fillStyle='#a11';ctx.fillRect(x,yt+sh*0.5,1,sh*0.08);}
+    const eyes=(u>0.32&&u<0.45)||(u>0.55&&u<0.68);
+    if(head&&eyes){ctx.fillStyle=e.eye;ctx.fillRect(x,yt+sh*0.1,1,Math.max(1,sh*0.07));}
+    if((e.type=='brute'||e.type=='boss')&&u>0.1&&u<0.9){ctx.fillStyle='#a11';ctx.fillRect(x,yt+sh*0.5,1,sh*0.08);}
     if(e.type=='strey'&&u>0.4&&u<0.6){ctx.fillStyle='#0ff';ctx.fillRect(x,yt+sh*0.45,1,sh*0.1);}
+    if(e.type=='drone'&&(u<0.12||u>0.88)){ctx.fillStyle='#f0f';ctx.fillRect(x,yt+sh*0.4,1,sh*0.2);}
+    if(e.type=='boss'&&u>0.45&&u<0.55){ctx.fillStyle='#fc0';ctx.fillRect(x,yt+sh*0.2,1,sh*0.5);}
   }
   if(e.hp<e.max&&u>0.1&&u<0.9){
     ctx.fillStyle=u<0.1+0.8*e.hp/e.max?'#f22':'#400';

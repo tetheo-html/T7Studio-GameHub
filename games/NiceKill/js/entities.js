@@ -10,11 +10,18 @@ function spawn(type){
 
 function startWave(){
   wave++;
+  if(wave%5==0){
+    spawn('boss');
+    for(let i=0;i<4;i++)spawn('filth');
+    popup('BOSS WAVE '+wave,'#f00');
+    return;
+  }
   const n=3+wave*2;
   for(let i=0;i<n;i++){
-    let r=Math.random(),t='filth';
-    if(wave>=2&&r>0.55)t='strey';
-    if(wave>=3&&r>0.88)t='brute';
+    const r=Math.random();let t='filth';
+    if(wave>=2&&r>0.5)t='strey';
+    if(wave>=2&&r>0.75)t='drone';
+    if(wave>=3&&r>0.9)t='brute';
     spawn(t);
   }
   popup('WAVE '+wave,'#f33');
@@ -34,7 +41,7 @@ function blood(x,y,z,n,col='#c00'){
 function hurtEnemy(e,d,tag){
   e.hp-=d;e.hit=0.1;
   const dist=Math.hypot(e.x-P.x,e.y-P.y);
-  if(dist<7)P.hp=Math.min(100,P.hp+0.8);
+  if(dist<8)P.hp=Math.min(100,P.hp+((e.type=='brute'||e.type=='boss')?25:8));
   blood(e.x,e.y,0.35,3);
   if(e.hp<=0){
     enemies.splice(enemies.indexOf(e),1);kills++;
@@ -51,7 +58,9 @@ function hurtEnemy(e,d,tag){
 }
 
 function hurtPlayer(d){
-  P.hp-=d;P.hurt=0.3;shake=0.3;meter=Math.max(0,meter-25);
-  sfx(90,0.2,'sawtooth',0.2,-50);
-  if(P.hp<=0){P.hp=0;state='dead';bestRank=Math.max(bestRank,rankIdx());document.exitPointerLock();}
+  if(P.hp<=0){
+  P.hp=0;state='dead';bestRank=Math.max(bestRank,rankIdx());
+  if(score>hiScore){hiScore=score;localStorage.setItem('uk_hi',score);}
+  document.exitPointerLock();
+  }
 }
