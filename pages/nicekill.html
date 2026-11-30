@@ -9,6 +9,7 @@
   <title>NiceKill | T7Studio</title>
 
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="manifest" href="./manifest.webmanifest">
 
   <style>
     .nicekill-hero {
@@ -222,5 +223,12 @@
     <small>© 2026 T7Studio. Todos os direitos reservados.</small>
   </footer>
 
+  <script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("../sw.js")
+      .then(() => console.log("T7Studio PWA registrado!"))
+      .catch(error => console.error("Erro:", error));
+  }
+</script>
 </body>
 </html>

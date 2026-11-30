@@ -1,0 +1,21 @@
+
+{
+  "id": "./",
+  "name": "T7Studio Hub",
+  "short_name": "T7Studio",
+  "description": "Hub oficial de jogos da T7Studio.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
