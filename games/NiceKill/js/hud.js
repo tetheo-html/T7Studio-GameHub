@@ -59,21 +59,22 @@ function drawOverlays(){
 
 function drawStats(){
   ctx.font='bold 10px monospace';ctx.textBaseline='top';ctx.textAlign='left';
+  const hx=TOUCH?118:8; // no celular sai de baixo do joystick
   // vida
-  ctx.fillStyle='#200';ctx.fillRect(8,H-20,104,10);
-  ctx.fillStyle='#e11';ctx.fillRect(10,H-18,P.hp,6);
-  ctx.fillStyle='#fff';ctx.fillText(Math.ceil(P.hp),116,H-20);
+  ctx.fillStyle='#200';ctx.fillRect(hx,H-20,104,10);
+  ctx.fillStyle='#e11';ctx.fillRect(hx+2,H-18,P.hp,6);
+  ctx.fillStyle='#fff';ctx.fillText(Math.ceil(P.hp),hx+108,H-20);
   // stamina
   for(let i=0;i<3;i++){
-    ctx.fillStyle='#012';ctx.fillRect(8+i*36,H-32,34,6);
+    ctx.fillStyle='#012';ctx.fillRect(hx+i*36,H-32,34,6);
     const f=Math.max(0,Math.min(1,P.stam-i));
-    ctx.fillStyle=f>=1?'#2cf':'#168';ctx.fillRect(9+i*36,H-31,32*f,4);
+    ctx.fillStyle=f>=1?'#2cf':'#168';ctx.fillRect(hx+1+i*36,H-31,32*f,4);
   }
   // pulos na parede restantes
-  for(let i=0;i<3;i++){ctx.fillStyle=i<3-P.wallJumps?'#fd3':'#430';ctx.fillRect(8+i*6,H-52,4,4);}
-  ctx.fillStyle='#fff';ctx.fillText('ARMA: '+WN[P.wep-1]+'  [1/2/3]',8,H-44);
-  ctx.fillStyle=P.parryCd>0?'#555':'#fa4';ctx.fillText('PARRY [F]',140,H-32);
-  ctx.fillStyle=P.slide>0||P.slamming?'#6cf':'#888';ctx.fillText(P.z>0.05?'SLAM [C]':'SLIDE [C]',140,H-20);
+  for(let i=0;i<3;i++){ctx.fillStyle=i<3-P.wallJumps?'#fd3':'#430';ctx.fillRect(hx+i*6,H-52,4,4);}
+  ctx.fillStyle='#fff';ctx.fillText('ARMA: '+WN[P.wep-1]+(TOUCH?'':'  [1/2/3]'),hx,H-44);
+  ctx.fillStyle=P.parryCd>0?'#555':'#fa4';if(!TOUCH)ctx.fillText('PARRY [F]',140,H-32);
+  ctx.fillStyle=P.slide>0||P.slamming?'#6cf':'#888';if(!TOUCH)ctx.fillText(P.z>0.05?'SLAM [C]':'SLIDE [C]',140,H-20);
 
   // topo esquerdo
   ctx.fillStyle='#fff';ctx.fillText('SCORE '+score,8,6);
@@ -119,12 +120,14 @@ function drawRank(){
   ctx.font='bold 9px monospace';ctx.fillText(RNAMES[ri],W-10,46);
   ctx.fillStyle='#222';ctx.fillRect(W-110,58,100,5);
   ctx.fillStyle=RCOL[ri];ctx.fillRect(W-110,58,ri==7?100:(meter%12.5)/12.5*100,5);
-  popups.forEach((p,i)=>{ctx.globalAlpha=Math.min(1,p.life);ctx.fillStyle=p.c;ctx.fillText(p.t,W-10,70+i*11);});
+  if(TOUCH)ctx.textAlign='center';
+  popups.forEach((p,i)=>{ctx.globalAlpha=Math.min(1,p.life);ctx.fillStyle=p.c;ctx.fillText(p.t,TOUCH?W/2:W-10,TOUCH?72+i*11:70+i*11);});
   ctx.globalAlpha=1;ctx.textAlign='left';
 }
 
 function drawMinimap(){
-  const ms=1.6,mx0=W-MW*ms-6,my0=H-MH*ms-6;
+  // no celular o minimapa vai para o canto superior esquerdo (os botões ficam embaixo)
+  const ms=TOUCH?1.3:1.6,mx0=TOUCH?6:W-MW*ms-6,my0=TOUCH?70:H-MH*ms-6;
   ctx.globalAlpha=0.65;
   ctx.fillStyle='#000';ctx.fillRect(mx0-2,my0-2,MW*ms+4,MH*ms+4);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
@@ -154,17 +157,22 @@ function drawScreens(){
     ctx.font='bold 40px monospace';ctx.fillStyle='#e11';ctx.fillText('ULTRAKILL-ISH',W/2,22);
     ctx.font='bold 11px monospace';ctx.fillStyle='#f66';ctx.fillText(LEVEL.name,W/2,66);
     ctx.font='bold 10px monospace';ctx.fillStyle='#fff';
+    (TOUCH?['ESQUERDA: joystick | DIREITA: arraste para mirar',
+     'ATIRAR também mira enquanto você arrasta',
+     'PULO na parede = WALL JUMP | DASH + PULO = DASH JUMP',
+     'SLIDE no chão (segure) | no ar = SLAM | PULO após slam',
+     'MOEDA, PARRY e ARMA nos botões amarelos','']:
     ['WASD mover | MOUSE mirar | ESQ atirar | DIR/Q moeda',
      'ESPAÇO pular (encostado na parede = WALL JUMP, até 3x)',
      'SHIFT dash (invencível) | SHIFT+ESPAÇO = DASH JUMP',
      'C no chão = SLIDE | C no ar = SLAM | ESPAÇO após slam = SLAM JUMP',
-     'F parry | 1/2/3 armas','',
+     'F parry | 1/2/3 armas','']).concat([
      'Sangue cura: fique perto dos inimigos e pise nas poças.',
      'Limpe as salas, pegue as chaves e chegue à saída.',
-     'Rank P: tempo, kills e style no máximo.'].forEach((t,i)=>ctx.fillText(t,W/2,88+i*13));
+     'Rank P: tempo, kills e style no máximo.']).forEach((t,i)=>ctx.fillText(t,W/2,88+i*13));
     ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore+'   MELHOR RANK: '+bestLevelRank,W/2,218);
     ctx.font='bold 12px monospace';ctx.fillStyle=Math.sin(time*5)>0?'#fff':'#f55';
-    ctx.fillText('CLIQUE PARA COMEÇAR',W/2,240);
+    ctx.fillText((TOUCH?'TOQUE':'CLIQUE')+' PARA COMEÇAR',W/2,240);
     ctx.textAlign='left';
   }
   if(state=='dead'){
@@ -175,14 +183,14 @@ function drawScreens(){
     ctx.fillText('SCORE '+score+'   TEMPO '+fmtTime(levelTime)+'   KILLS '+kills,W/2,125);
     ctx.fillStyle=RCOL[bestRank];ctx.fillText('MELHOR STYLE: '+RNAMES[bestRank],W/2,145);
     ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore,W/2,165);
-    ctx.fillStyle='#fff';ctx.fillText('Aperte R para recomeçar a fase',W/2,195);
+    ctx.fillStyle='#fff';ctx.fillText(TOUCH?'Toque para recomeçar a fase':'Aperte R para recomeçar a fase',W/2,195);
     ctx.textAlign='left';
   }
   if(state=='win'&&result)drawResults();
-  if(state=='play'&&document.pointerLockElement!==cv){
+  if(state=='play'&&!gameActive()){
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);
     ctx.textAlign='center';ctx.font='bold 14px monospace';ctx.fillStyle='#fff';
-    ctx.fillText('PAUSADO - CLIQUE PARA CONTINUAR',W/2,H/2);ctx.textAlign='left';
+    ctx.fillText('PAUSADO - '+(TOUCH?'TOQUE':'CLIQUE')+' PARA CONTINUAR',W/2,H/2);ctx.textAlign='left';
   }
 }
 
@@ -212,7 +220,7 @@ function drawResults(){
   ctx.font='bold 56px monospace';ctx.fillStyle=LRCOL[R.final];ctx.textBaseline='middle';
   ctx.fillText(R.final,0,0);ctx.restore();ctx.textBaseline='top';
   ctx.font='bold 10px monospace';ctx.fillStyle='#fff';
-  ctx.fillText(R.final=='P'?'PERFEITO. VOCÊ É O SANGUE.':'Aperte R para tentar de novo',W/2,232);
+  ctx.fillText(R.final=='P'?'PERFEITO. VOCÊ É O SANGUE.':(TOUCH?'Toque para tentar de novo':'Aperte R para tentar de novo'),W/2,232);
   ctx.fillStyle='#fd3';ctx.fillText('RECORDE: '+hiScore+'   MELHOR RANK: '+bestLevelRank,W/2,248);
   ctx.textAlign='left';
 }

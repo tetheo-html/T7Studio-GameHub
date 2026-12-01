@@ -14,6 +14,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys[e.code]=false);
 
 cv.addEventListener('mousedown',e=>{
+  if(TOUCH)return;
   initAudio();
   if(document.pointerLockElement!==cv){
     cv.requestPointerLock();

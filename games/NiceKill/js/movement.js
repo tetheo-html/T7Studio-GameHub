@@ -8,6 +8,11 @@ function wishDir(){
   let mx=0,my=0;
   if(keys.KeyW){mx+=fx;my+=fy}if(keys.KeyS){mx-=fx;my-=fy}
   if(keys.KeyD){mx+=rx;my+=ry}if(keys.KeyA){mx-=rx;my-=ry}
+  // joystick do celular
+  if(typeof touchMove!='undefined'&&Math.hypot(touchMove.x,touchMove.y)>0.2){
+    const f=-touchMove.y,s=touchMove.x;
+    mx+=fx*f+rx*s;my+=fy*f+ry*s;
+  }
   const l=Math.hypot(mx,my);
   return l?[mx/l,my/l,true]:[fx,fy,false];
 }
